@@ -1,0 +1,12 @@
+{
+  "name": "wake-on-lan",
+  "version": "1.0.0",
+  "description": "Wake-on-LAN web app backend",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=14"
+  }
+}

@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wake on LAN</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=DM+Sans:wght@400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161d;
+    --surface2: #1a1e28;
+    --border: #252932;
+    --accent: #00e5a0;
+    --accent-dim: rgba(0,229,160,0.12);
+    --accent-glow: rgba(0,229,160,0.25);
+    --text: #e8eaf0;
+    --muted: #6b7280;
+    --danger: #ff4d6d;
+    --danger-dim: rgba(255,77,109,0.12);
+    --warn: #f59e0b;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem 1rem;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .shell {
+    width: 100%;
+    max-width: 480px;
+  }
+
+  header {
+    margin-bottom: 2.5rem;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .logo-icon svg { width: 18px; height: 18px; }
+
+  h1 {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+
+  .tagline {
+    font-size: 0.8rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    letter-spacing: 0.04em;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 1rem;
+  }
+
+  .card-title {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 1rem;
+  }
+
+  .field {
+    margin-bottom: 1rem;
+  }
+
+  .field:last-child { margin-bottom: 0; }
+
+  label {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 6px;
+    letter-spacing: 0.06em;
+  }
+
+  input {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+    letter-spacing: 0.04em;
+  }
+
+  input::placeholder { color: #3d4452; }
+
+  input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-dim);
+  }
+
+  input.error { border-color: var(--danger); }
+
+  .field-hint {
+    font-size: 0.72rem;
+    color: var(--muted);
+    margin-top: 5px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .devices-section {
+    margin-top: 0.5rem;
+  }
+
+  .devices-label {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.6rem;
+  }
+
+  .device-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 0.8rem;
+  }
+
+  .device-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: border-color 0.12s, background 0.12s;
+  }
+
+  .device-item:hover {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .device-info { display: flex; flex-direction: column; gap: 1px; }
+
+  .device-name {
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .device-mac {
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+  }
+
+  .device-actions { display: flex; gap: 6px; }
+
+  .btn-ghost {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .btn-ghost:hover { border-color: var(--danger); color: var(--danger); }
+
+  .btn-wake-small {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 5px;
+    color: var(--accent);
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .btn-wake-small:hover {
+    background: var(--accent);
+    color: #000;
+  }
+
+  .btn-add {
+    background: none;
+    border: 1px dashed var(--border);
+    border-radius: 7px;
+    color: var(--muted);
+    font-size: 0.78rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 7px 14px;
+    cursor: pointer;
+    width: 100%;
+    transition: all 0.12s;
+    letter-spacing: 0.04em;
+  }
+
+  .btn-add:hover { border-color: var(--accent); color: var(--accent); }
+
+  .wake-btn {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 9px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.88rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.15s;
+    position: relative;
+    overflow: hidden;
+    margin-top: 0.5rem;
+  }
+
+  .wake-btn:hover { background: #00ffb2; transform: translateY(-1px); }
+  .wake-btn:active { transform: translateY(0); }
+  .wake-btn:disabled { background: #1e2530; color: var(--muted); cursor: not-allowed; transform: none; }
+
+  .wake-btn.loading { pointer-events: none; }
+
+  .pulse {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    margin-right: 8px;
+    vertical-align: middle;
+    animation: pulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.8); }
+  }
+
+  .status-box {
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+    display: none;
+    margin-top: 0.75rem;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+  }
+
+  .status-box.show { display: flex; }
+
+  .status-box.success {
+    background: rgba(0,229,160,0.08);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--accent);
+  }
+
+  .status-box.error {
+    background: var(--danger-dim);
+    border: 1px solid rgba(255,77,109,0.3);
+    color: var(--danger);
+  }
+
+  .status-box.info {
+    background: rgba(245,158,11,0.08);
+    border: 1px solid rgba(245,158,11,0.3);
+    color: var(--warn);
+  }
+
+  .status-icon { flex-shrink: 0; margin-top: 1px; }
+
+  .log-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .log-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .log-title {
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .log-clear {
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 0;
+    transition: color 0.12s;
+  }
+
+  .log-clear:hover { color: var(--danger); }
+
+  .log-body {
+    padding: 10px 14px;
+    max-height: 140px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .log-entry {
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
+  }
+
+  .log-entry .ts { color: #3d4452; flex-shrink: 0; }
+  .log-entry.ok .msg { color: var(--accent); }
+  .log-entry.fail .msg { color: var(--danger); }
+  .log-entry.send .msg { color: var(--warn); }
+
+  .log-empty {
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: #2a2f3d;
+    text-align: center;
+    padding: 0.5rem 0;
+  }
+
+  .add-form {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 8px;
+    display: none;
+  }
+
+  .add-form.show { display: block; }
+
+  .add-form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .add-form input {
+    font-size: 0.8rem;
+    padding: 7px 10px;
+  }
+
+  .add-form-actions {
+    display: flex;
+    gap: 6px;
+    justify-content: flex-end;
+  }
+
+  .btn-confirm {
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 5px;
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+
+  .btn-confirm:hover { background: #00ffb2; }
+
+  .btn-cancel {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all 0.12s;
+  }
+
+  .btn-cancel:hover { border-color: var(--muted); color: var(--text); }
+
+  footer {
+    text-align: center;
+    margin-top: 1.5rem;
+    font-size: 0.7rem;
+    font-family: 'JetBrains Mono', monospace;
+    color: #2a2f3d;
+    letter-spacing: 0.06em;
+  }
+
+  .sep { margin: 0 6px; }
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header>
+    <div class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect x="1" y="3" width="16" height="11" rx="2" stroke="#00e5a0" stroke-width="1.4"/>
+          <path d="M6 14v1.5M12 14v1.5M4.5 15.5h9" stroke="#00e5a0" stroke-width="1.4" stroke-linecap="round"/>
+          <path d="M5.5 9l2 2 5-4" stroke="#00e5a0" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1>Wake-on-LAN</h1>
+    </div>
+    <div class="tagline">// send magic packet over local network</div>
+  </header>
+
+  <div class="card">
+    <div class="card-title">// saved devices</div>
+    <div class="devices-section">
+      <div class="device-list" id="deviceList"></div>
+
+      <div class="add-form" id="addForm">
+        <div class="add-form-row">
+          <input type="text" id="newName" placeholder="PC name" maxlength="30" />
+          <input type="text" id="newMac" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" class="mono" />
+        </div>
+        <div class="add-form-row">
+          <input type="text" id="newBroadcast" placeholder="Broadcast (e.g. 192.168.1.255)" />
+          <input type="number" id="newPort" placeholder="Port (default 9)" min="1" max="65535" />
+        </div>
+        <div class="add-form-actions">
+          <button class="btn-cancel" onclick="closeAddForm()">cancel</button>
+          <button class="btn-confirm" onclick="saveDevice()">save</button>
+        </div>
+      </div>
+
+      <button class="btn-add" id="addBtn" onclick="openAddForm()">+ add device</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">// send packet</div>
+
+    <div class="field">
+      <label>mac address</label>
+      <input type="text" id="mac" class="mono" placeholder="AA:BB:CC:DD:EE:FF" maxlength="17" />
+      <div class="field-hint">format: XX:XX:XX:XX:XX:XX or XX-XX-XX-XX-XX-XX</div>
+    </div>
+
+    <div class="field">
+      <label>broadcast address</label>
+      <input type="text" id="broadcast" placeholder="192.168.1.255" />
+      <div class="field-hint">your subnet broadcast — check your router</div>
+    </div>
+
+    <div class="field">
+      <label>port <span style="color:#3d4452">(default 9)</span></label>
+      <input type="number" id="port" value="9" min="1" max="65535" style="width: 120px;" />
+    </div>
+
+    <button class="wake-btn" id="wakeBtn" onclick="sendWake()">
+      ▶ send magic packet
+    </button>
+
+    <div class="status-box" id="statusBox">
+      <span class="status-icon" id="statusIcon"></span>
+      <span id="statusMsg"></span>
+    </div>
+  </div>
+
+  <div class="log-card">
+    <div class="log-header">
+      <span class="log-title">// activity log</span>
+      <button class="log-clear" onclick="clearLog()">clear</button>
+    </div>
+    <div class="log-body" id="logBody">
+      <div class="log-empty" id="logEmpty">no activity yet</div>
+    </div>
+  </div>
+
+  <footer>
+    requires local backend server &nbsp;<span class="sep">·</span>&nbsp; see server.js
+  </footer>
+</div>
+
+<script>
+const BACKEND = 'http://localhost:3000';
+
+let devices = JSON.parse(localStorage.getItem('wol_devices') || '[]');
+
+function saveDevices() {
+  localStorage.setItem('wol_devices', JSON.stringify(devices));
+}
+
+function renderDevices() {
+  const list = document.getElementById('deviceList');
+  if (devices.length === 0) {
+    list.innerHTML = '';
+    return;
+  }
+  list.innerHTML = devices.map((d, i) => `
+    <div class="device-item">
+      <div class="device-info" onclick="loadDevice(${i})">
+        <span class="device-name">${escHtml(d.name)}</span>
+        <span class="device-mac">${escHtml(d.mac)}</span>
+      </div>
+      <div class="device-actions">
+        <button class="btn-wake-small" onclick="event.stopPropagation(); wakeDevice(${i})">wake</button>
+        <button class="btn-ghost" onclick="event.stopPropagation(); removeDevice(${i})">del</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function openAddForm() {
+  document.getElementById('addForm').classList.add('show');
+  document.getElementById('addBtn').style.display = 'none';
+  document.getElementById('newName').focus();
+}
+
+function closeAddForm() {
+  document.getElementById('addForm').classList.remove('show');
+  document.getElementById('addBtn').style.display = '';
+  ['newName','newMac','newBroadcast','newPort'].forEach(id => document.getElementById(id).value = '');
+}
+
+function saveDevice() {
+  const name = document.getElementById('newName').value.trim();
+  const mac = document.getElementById('newMac').value.trim();
+  const broadcast = document.getElementById('newBroadcast').value.trim() || '255.255.255.255';
+  const port = parseInt(document.getElementById('newPort').value) || 9;
+
+  if (!name || !mac) { alert('Name and MAC address are required.'); return; }
+  if (!isValidMac(mac)) { alert('Invalid MAC address format.'); return; }
+
+  devices.push({ name, mac, broadcast, port });
+  saveDevices();
+  renderDevices();
+  closeAddForm();
+}
+
+function removeDevice(i) {
+  devices.splice(i, 1);
+  saveDevices();
+  renderDevices();
+}
+
+function loadDevice(i) {
+  const d = devices[i];
+  document.getElementById('mac').value = d.mac;
+  document.getElementById('broadcast').value = d.broadcast || '255.255.255.255';
+  document.getElementById('port').value = d.port || 9;
+}
+
+async function wakeDevice(i) {
+  const d = devices[i];
+  document.getElementById('mac').value = d.mac;
+  document.getElementById('broadcast').value = d.broadcast || '255.255.255.255';
+  document.getElementById('port').value = d.port || 9;
+  await sendWake();
+}
+
+function isValidMac(mac) {
+  return /^([0-9A-Fa-f]{2}[:\-]){5}[0-9A-Fa-f]{2}$/.test(mac);
+}
+
+function addLog(type, msg) {
+  const body = document.getElementById('logBody');
+  const empty = document.getElementById('logEmpty');
+  if (empty) empty.style.display = 'none';
+
+  const now = new Date();
+  const ts = now.toTimeString().slice(0,8);
+  const entry = document.createElement('div');
+  entry.className = `log-entry ${type}`;
+  entry.innerHTML = `<span class="ts">${ts}</span><span class="msg">${escHtml(msg)}</span>`;
+  body.appendChild(entry);
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearLog() {
+  const body = document.getElementById('logBody');
+  body.innerHTML = '<div class="log-empty" id="logEmpty">no activity yet</div>';
+}
+
+function showStatus(type, msg) {
+  const box = document.getElementById('statusBox');
+  const icon = document.getElementById('statusIcon');
+  const text = document.getElementById('statusMsg');
+  box.className = `status-box show ${type}`;
+  icon.textContent = type === 'success' ? '✓' : type === 'error' ? '✗' : '!';
+  text.textContent = msg;
+}
+
+async function sendWake() {
+  const mac = document.getElementById('mac').value.trim();
+  const broadcast = document.getElementById('broadcast').value.trim() || '255.255.255.255';
+  const port = parseInt(document.getElementById('port').value) || 9;
+
+  document.getElementById('mac').classList.remove('error');
+
+  if (!mac) {
+    document.getElementById('mac').classList.add('error');
+    showStatus('error', 'MAC address is required.');
+    return;
+  }
+
+  if (!isValidMac(mac)) {
+    document.getElementById('mac').classList.add('error');
+    showStatus('error', 'Invalid MAC format. Use XX:XX:XX:XX:XX:XX');
+    return;
+  }
+
+  const btn = document.getElementById('wakeBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="pulse"></span> sending...';
+
+  addLog('send', `sending → ${mac} via ${broadcast}:${port}`);
+
+  try {
+    const res = await fetch(`${BACKEND}/wake`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mac, broadcast, port })
+    });
+
+    const data = await res.json();
+
+    if (res.ok && data.success) {
+      showStatus('success', `Magic packet sent to ${mac}`);
+      addLog('ok', `packet sent → ${mac}`);
+    } else {
+      showStatus('error', data.error || 'Server returned an error.');
+      addLog('fail', `error: ${data.error || 'unknown'}`);
+    }
+  } catch (err) {
+    showStatus('error', 'Cannot reach backend. Is server.js running on port 3000?');
+    addLog('fail', `connection refused — start server.js`);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = '▶ send magic packet';
+  }
+}
+
+renderDevices();
+</script>
+</body>
+</html>
